@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% block title %}Area insights{% endblock %}
+{% block header %}
+<div class="hdr"><div class="hdr-row"><a class="back" href="{{ url_for('index') }}">‹</a><div style="flex:1;"><h1>Area insights</h1><div class="sub">What people in Mysuru ask for</div></div></div></div>
+{% endblock %}
+{% block content %}
+<div class="screen">
+  <div class="metric-grid">
+    <div class="metric"><div class="ic">✔</div><div class="v">{{ total }}</div><div class="l">Jobs completed</div></div>
+    <div class="metric"><div class="ic">★</div><div class="v">{{ avg_rating or 'New' }}</div><div class="l">Average rating</div></div>
+    <div class="metric"><div class="ic">⏱</div><div class="v" style="font-size:22px;">{{ avg_minutes or '—' }}{% if avg_minutes %} min{% endif %}</div><div class="l">Average job time</div></div>
+    <div class="metric"><div class="ic">◷</div><div class="v" style="font-size:20px;">{{ busiest or '—' }}</div><div class="l">Most common start time</div></div>
+  </div>
+
+  <div class="section"><h2>Most requested services</h2></div>
+  <div class="list">
+    {% for s in by_service %}
+    <div class="row-item"><div class="body"><div class="name">{{ ICONS[s['service']] }} {{ s['service'] }}</div></div><div class="tag">{{ s['n'] }} request{{ '' if s['n'] == 1 else 's' }}</div></div>
+    {% else %}<div class="empty">No requests yet.</div>{% endfor %}
+  </div>
+
+  <div class="section"><h2>Top service by area</h2></div>
+  <div class="list">
+    {% for a in areas %}
+    <div class="row-item"><div class="body"><div class="name">{{ a }}</div><div class="meta">{% if a in top %}{{ ICONS[top[a]['service']] }} {{ top[a]['service'] }} · {{ top[a]['count'] }} request{{ '' if top[a]['count'] == 1 else 's' }}{% else %}No requests yet{% endif %}</div></div></div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

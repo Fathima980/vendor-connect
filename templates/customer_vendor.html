@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+{% block title %}{{ v['name'] }}{% endblock %}
+{% block header %}
+<div style="background:linear-gradient(160deg,#16226B,#0B1230 70%);height:150px;border-radius:0 0 28px 28px;position:relative;">
+  <a class="back" href="{{ url_for('customer_home') }}" style="position:absolute;left:16px;top:16px;color:#fff;text-decoration:none;font-size:26px;">‹</a>
+</div>
+{% endblock %}
+{% block content %}
+<div class="screen" style="padding-top:0;">
+  <div style="margin:-96px 0 0;background:#fff;border-radius:26px;box-shadow:0 16px 36px rgba(11,18,48,.16);padding:0 18px 20px;text-align:center;position:relative;">
+    <div style="margin-top:-46px;display:inline-block;">
+      {% if v['photo'] %}
+        <img src="/static/uploads/{{ v['photo'] }}" alt="{{ v['name'] }}" style="width:108px;height:108px;border-radius:32px;object-fit:cover;border:5px solid #fff;box-shadow:0 12px 26px rgba(11,18,48,.3);">
+      {% else %}
+        <div class="avt t{{ v['tone'] }}" style="width:108px;height:108px;border-radius:32px;font-size:44px;border:5px solid #fff;box-shadow:0 12px 26px rgba(11,18,48,.3);margin:0 auto;">{{ v['initial'] }}</div>
+      {% endif %}
+    </div>
+    <h3 style="font-size:24px;margin-top:12px;letter-spacing:-.3px;">{{ v['name'] }}</h3>
+    <div class="muted" style="margin-top:4px;">📍 Based in {{ v['place'] }}</div>
+    <div class="chips" style="justify-content:center;margin-top:12px;">
+      {% for s in v['services'] %}<span class="tag" style="background:linear-gradient(135deg,#22E1FF,#0A7BFF);color:var(--navy);">{{ ICONS[s] }} {{ s }}</span>{% endfor %}
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px;">
+      <div style="background:linear-gradient(135deg,#FFF7ED,#FFEDD5);border-radius:16px;padding:12px 6px;"><div style="font-size:20px;font-weight:800;color:#C2410C;">{% if v['n'] %}★ {{ v['avg'] }}{% else %}New{% endif %}</div><div class="muted small">{% if v['n'] %}{{ v['n'] }} review{{ '' if v['n'] == 1 else 's' }}{% else %}No reviews yet{% endif %}</div></div>
+      <div style="background:linear-gradient(135deg,#ECFDF5,#D1FAE5);border-radius:16px;padding:12px 6px;"><div style="font-size:20px;font-weight:800;color:#047857;">{{ jobs_done }}</div><div class="muted small">Jobs finished</div></div>
+      <div style="background:linear-gradient(135deg,#EEF2FF,#E0E7FF);border-radius:16px;padding:12px 6px;"><div style="font-size:15px;font-weight:800;color:#4338CA;margin-top:4px;">{{ member }}</div><div class="muted small">Joined</div></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:14px;background:linear-gradient(135deg,#F5F3FF,#FFFFFF);">
+    <h3>About {{ v['name'] }}</h3>
+    <p class="muted" style="margin-top:6px;color:var(--text);">{{ about }}</p>
+    <div class="kv" style="grid-template-columns:110px 1fr;">
+      <div>Speaks</div><div>{{ v['languages']|join(', ') }}</div>
+      <div>Based in</div><div>{{ v['place'] }}</div>
+      <div>Works across</div><div>All of Mysuru</div>
+    </div>
+  </div>
+
+  <div class="section"><h2>Book a service</h2></div>
+  {% for s in v['services'] %}
+  <div class="job" style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+    <div><div class="job-name">{{ ICONS[s] }} {{ s }}</div><div class="job-sub">You agree the price after the vendor reads your problem</div></div>
+    <a class="btn btn-cyan btn-sm" href="{{ url_for('customer_book', vid=v['id'], service=s) }}">Book</a>
+  </div>
+  {% endfor %}
+
+  <div class="section"><h2>What customers say</h2></div>
+  {% for rv in reviews %}
+  <div class="card" style="margin-bottom:10px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <div style="font-weight:800;">{{ rv['who'] }}</div>
+      <div class="rating">{% for i in range(rv['stars']) %}★{% endfor %}</div>
+    </div>
+    {% if rv['comment'] %}<div class="muted" style="margin-top:6px;">{{ rv['comment'] }}</div>{% endif %}
+  </div>
+  {% else %}
+  <div class="card empty">No reviews yet. Be the first to book and review.</div>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,16 @@
+DEPLOYING VENDOR CONNECT ON RENDER (free)
+
+1. Put the whole project folder on GitHub (github.com > New repository > Upload files).
+2. Go to render.com, sign up with GitHub, click New > Web Service, and pick that repository.
+3. Settings:
+   Runtime: Python 3
+   Build Command:  pip install -r requirements.txt
+   Start Command:  gunicorn app:app --workers 1 --threads 8 --timeout 120
+   Instance Type:  Free
+4. Environment > Add variable:  SECRET_KEY = any long random text
+5. Click Create Web Service and wait for it to finish. Render gives you a link like https://vendor-connect.onrender.com
+6. Open that link on your phone and check it.
+
+NOTES
+- Free hosting sleeps after about 15 minutes idle. The first load can take up to a minute. Open it before the review.
+- The free plan resets the database when the app restarts, so sign-ups and bookings disappear. Demo vendors come back automatically.

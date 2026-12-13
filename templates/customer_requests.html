@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% block title %}Bookings{% endblock %}
+{% block header %}<div class="hdr"><div class="hdr-row"><div><h1>My bookings</h1><div class="sub">Every request, quote and job in one place</div></div></div></div>{% endblock %}
+{% block content %}
+<div class="screen">
+  {% for r in requests %}
+  <a class="job" href="{{ url_for('customer_request_detail', rid=r['id']) }}" style="display:block;text-decoration:none;color:inherit;">
+    <div class="job-top"><div class="avt t{{ r['id'] % 4 }}">{{ r['vendor_name'][0] }}</div><div class="body"><div class="job-name">{{ r['vendor_name'] }}</div><div class="job-sub">{{ r['service'] }} · {{ r['problem'] }}</div></div><span class="pill p-{{ r['status'] }}">{{ STATUS_TEXT[r['status']] }}</span></div>
+    <div class="when">🕘 {{ when_label(r['slot_date'], r['hour']) }}</div>
+  </a>
+  {% else %}
+  <div class="card empty"><div class="ei">📭</div>No bookings yet.<br><a class="btn btn-cyan btn-sm" href="{{ url_for('customer_home') }}" style="margin-top:14px;">Find help</a></div>
+  {% endfor %}
+</div>
+{% endblock %}

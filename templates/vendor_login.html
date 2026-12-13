@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% block title %}Vendor log in{% endblock %}
+{% block header %}<div class="hdr"><div class="hdr-row"><a class="back" href="{{ url_for('index') }}">‹</a><div><h1>Vendor log in</h1><div class="sub">Use the number you signed up with</div></div></div></div>{% endblock %}
+{% block content %}
+<div class="screen">
+  <form method="post" class="card" style="margin-top:6px;">
+    <label class="field" style="margin-top:4px;">Mobile number</label>
+    <input type="tel" name="phone" inputmode="tel" required>
+    <button class="btn btn-cyan" type="submit">Log in</button>
+  </form>
+  <div class="card"><h3>Demo vendors</h3><p class="muted small">Raj Kumar (Plumber) 9876543210 · Amit Patel (Electrician) 8765432109 · Mohan Kumar (AC Mechanic) 9955443322</p></div>
+  <p class="muted" style="text-align:center;">New here? <a href="{{ url_for('vendor_signup') }}" style="color:var(--blue);font-weight:800;">Create a profile</a></p>
+</div>
+{% endblock %}

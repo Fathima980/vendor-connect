@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% block title %}My profile{% endblock %}
+{% block header %}
+<div class="hdr"><div class="hdr-row"><div><h1>My profile</h1><div class="sub">Your account details</div></div></div></div>
+{% endblock %}
+{% block content %}
+<div class="screen">
+  <div class="card" style="text-align:center;margin-top:-30px;padding:24px 18px;">
+    <div class="avt t0" style="width:84px;height:84px;border-radius:26px;font-size:32px;margin:0 auto;">{{ customer['name'][0] }}</div>
+    <h3 style="font-size:20px;margin-top:12px;">{{ customer['name'] }}</h3>
+    <div class="muted small" style="margin-top:4px;">Customer since {{ customer['created_at'][:4] }}</div>
+  </div>
+
+  <div class="section"><h2>Your details</h2></div>
+  <div class="list">
+    <div class="row-item"><div class="body"><div class="name">Mobile number</div></div><div style="font-weight:700;">{{ customer['phone'] }}</div></div>
+    <div class="row-item"><div class="body"><div class="name">Email</div></div><div style="font-weight:700;">{{ customer['email'] }}</div></div>
+    <div class="row-item"><div class="body"><div class="name">Your area</div><div class="meta">Shown from your location at sign-up</div></div><div style="font-weight:700;">{{ customer['area'] }}</div></div>
+  </div>
+
+  <div class="section"><h2>Your activity</h2></div>
+  <div class="metric-grid">
+    <div class="metric"><div class="v">{{ total }}</div><div class="l">Requests you have made</div></div>
+    <div class="metric"><div class="v">{{ done }}</div><div class="l">Jobs finished</div></div>
+  </div>
+
+  <a class="btn btn-danger" href="{{ url_for('customer_logout') }}" style="margin-top:22px;">Log out</a>
+</div>
+{% endblock %}

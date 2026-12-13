@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% block title %}How it works{% endblock %}
+{% block header %}
+<div class="hdr"><div class="hdr-row"><a class="back" href="{{ url_for('index') }}">‹</a><div style="flex:1;"><h1>How it works</h1><div class="sub">A short walkthrough video will appear here</div></div></div></div>
+{% endblock %}
+{% block content %}
+<div class="screen">
+  <div class="card" style="text-align:center;padding:30px 18px;">
+    <div style="font-size:42px;">▶</div>
+    <h3 style="margin-top:8px;">Walkthrough video coming soon</h3>
+    <p class="muted" style="margin-top:6px;">Vendors and customers will each see a short guide here.</p>
+  </div>
+  <div class="section"><h2>For customers</h2></div>
+  <div class="card"><p class="muted">1. Sign up once with your name, number and email.<br>2. Share your location so we show help nearby.<br>3. Pick a service, choose a day and start time, and describe the problem.<br>4. The vendor responds and sends a quote. Confirm it to share addresses.<br>5. Rate the job when it is done.</p></div>
+  <div class="section"><h2>For vendors</h2></div>
+  <div class="card"><p class="muted">1. Sign up once with the services you offer.<br>2. Tick the hours you are free.<br>3. Accept a request, then send your price.<br>4. When the customer confirms, you see their address.<br>5. Start and finish the job. Build your rating.</p></div>
+</div>
+{% endblock %}

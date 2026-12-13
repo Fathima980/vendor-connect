@@ -1,0 +1,109 @@
+{% extends 'base.html' %}
+{% block title %}{{ T['vendor_title'] }}{% endblock %}
+{% block header %}
+<div class="hdr">
+  {% include '_lang_bar.html' %}
+  <div class="hdr-row"><a class="back" href="{{ url_for('index') }}">‹</a><div style="flex:1;"><h1>{{ T['vendor_title'] }}</h1><div class="sub" id="stepTxt">{{ T['step'] }} 1 {{ T['of'] }} 3</div></div></div>
+  <div class="steps"><div id="stepBar" style="width:33%;"></div></div>
+</div>
+{% endblock %}
+{% block content %}
+<div class="screen">
+<form method="post" id="signup" enctype="multipart/form-data" novalidate>
+  <input type="hidden" name="lat" id="lat"><input type="hidden" name="lng" id="lng">
+
+  <div class="step" data-step="1">
+    <div class="card">
+      <label class="field" for="name" style="margin-top:4px;">{{ T['name'] }}</label>
+      <input type="text" id="name" name="name" placeholder="e.g. Raj Kumar" required>
+      <label class="field" for="phone">{{ T['phone'] }}</label>
+      <input type="tel" id="phone" name="phone" inputmode="tel" placeholder="10-digit number" required>
+    </div>
+    <button class="btn btn-cyan" type="button" onclick="go(2)">{{ T['continue'] }}</button>
+  </div>
+
+  <div class="step hidden" data-step="2">
+    <div class="card">
+      <h3>{{ T['services'] }}</h3>
+      <p class="muted">{{ T['services_hint'] }}</p>
+      <div class="pick" style="margin-top:14px;">
+        {% for s in SERVICES %}
+        <label><input type="checkbox" name="services" value="{{ s }}"><span>{{ ICONS[s] }} {{ s }}</span></label>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="card">
+      <h3>{{ T['languages'] }}</h3>
+      <p class="muted">{{ T['languages_hint'] }}</p>
+      <div class="pick" style="margin-top:14px;">
+        {% for l in LANGUAGES %}
+        <label><input type="checkbox" name="languages" value="{{ l }}" {% if l == 'English' %}checked{% endif %}><span>{{ l }}</span></label>
+        {% endfor %}
+      </div>
+      
+    </div>
+    <div class="btn-row"><button class="btn btn-outline" type="button" onclick="go(1)">{{ T['back'] }}</button><button class="btn btn-cyan" type="button" onclick="go(3)">{{ T['continue'] }}</button></div>
+  </div>
+
+  <div class="step hidden" data-step="3">
+    <div class="card" style="text-align:center;">
+      <div style="font-size:40px;">📍</div>
+      <h3 style="margin-top:6px;">{{ T['loc_title'] }}</h3>
+      <p class="muted" style="margin-top:6px;">{{ T['loc_text'] }}</p>
+      <button class="btn btn-navy" type="button" onclick="useLocation()" id="locBtn">{{ T['use_loc'] }}</button>
+      <p class="hint" id="locMsg"></p>
+    </div>
+    <div class="card">
+      <h3>{{ T['photo'] }}</h3>
+      <div class="btn-row" style="margin-top:12px;"><label class="btn btn-soft" style="cursor:pointer;">📷 Take a photo<input type="file" name="photo_camera" accept="image/*" capture="environment" style="display:none;" onchange="picked(this)"></label><label class="btn btn-soft" style="cursor:pointer;">🖼 Choose from gallery<input type="file" name="photo_gallery" accept="image/*" style="display:none;" onchange="picked(this)"></label></div><div id="picked" class="muted small"></div>
+    </div>
+    <div class="btn-row"><button class="btn btn-outline" type="button" onclick="go(2)">{{ T['back'] }}</button><button class="btn btn-cyan" type="submit">{{ T['create'] }}</button></div>
+  </div>
+</form>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  function picked(el) { if (el.files && el.files.length) { document.getElementById('picked').textContent = 'Selected: ' + el.files[0].name; } }
+  function show(n) {
+    document.querySelectorAll('.step').forEach(function (s) { s.classList.toggle('hidden', Number(s.dataset.step) !== n); });
+    document.getElementById('stepTxt').textContent = '{{ T['step'] }} ' + n + ' {{ T['of'] }} 3';
+    document.getElementById('stepBar').style.width = (n / 3 * 100) + '%';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+  function currentStep() {
+    return Number(document.querySelector('.step:not(.hidden)').dataset.step);
+  }
+  function valid(step) {
+    if (step === 1) {
+      var name = document.getElementById('name').value.trim();
+      var digits = document.getElementById('phone').value.replace(/\D/g, '');
+      if (!name || digits.length < 10) { alert('Please enter your name and a 10-digit mobile number.'); return false; }
+    }
+    if (step === 2 && document.querySelectorAll('input[name=services]:checked').length === 0) {
+      alert('Pick at least one service.'); return false;
+    }
+    return true;
+  }
+  function go(n) {
+    var cur = currentStep();
+    if (n > cur && !valid(cur)) { return; }
+    show(n);
+  }
+  function useLocation() {
+    if (!navigator.geolocation) { document.getElementById('locMsg').textContent = 'Your browser cannot share location.'; return; }
+    navigator.geolocation.getCurrentPosition(function (p) {
+      document.getElementById('lat').value = p.coords.latitude;
+      document.getElementById('lng').value = p.coords.longitude;
+      var acc = Math.round(p.coords.accuracy);
+      document.getElementById('locMsg').textContent = '{{ T['loc_ok'] }}' + (acc > 300 ? ' (approximate, about ' + acc + ' m. Laptops are less accurate than phones.)' : '');
+      document.getElementById('locBtn').textContent = '✓ {{ T['loc_ok'] }}';
+    }, function () {
+      document.getElementById('locMsg').textContent = 'Location was not shared. Please allow it to continue.';
+    }, { timeout: 10000, enableHighAccuracy: true });
+  }
+  document.getElementById('signup').addEventListener('submit', function (e) {
+    if (!document.getElementById('lat').value) { e.preventDefault(); alert('Please share your location so customers near you can find you.'); }
+  });
+</script>
+{% endblock %}

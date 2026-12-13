@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% block title %}Log out{% endblock %}
+{% block header %}
+<div class="hdr"><div class="hdr-row"><a class="back" href="{{ back }}">‹</a><div style="flex:1;"><h1>Log out</h1><div class="sub">Confirm it is you first</div></div></div></div>
+{% endblock %}
+{% block content %}
+<div class="screen">
+  <div class="card" style="text-align:center;padding:26px 18px;">
+    <div style="font-size:40px;">🔐</div>
+    <h3 style="margin-top:8px;">Enter your mobile number to log out</h3>
+    <p class="muted" style="margin-top:6px;">This keeps your account safe on a shared phone.</p>
+    <form method="post" action="{{ action }}" style="margin-top:14px;">
+      <input type="tel" name="phone" inputmode="tel" placeholder="Your mobile number" required>
+      <button class="btn btn-danger" type="submit">Log out</button>
+    </form>
+    <a class="btn btn-ghost" href="{{ back }}">Cancel</a>
+  </div>
+</div>
+{% endblock %}

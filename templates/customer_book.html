@@ -1,0 +1,120 @@
+{% extends 'base.html' %}
+{% block title %}Request {{ service|lower }}{% endblock %}
+{% block header %}
+<div class="hdr"><div class="hdr-row"><a class="back" href="{{ url_for('customer_vendor', vid=v['id']) }}">‹</a><div style="flex:1;"><h1>Request {{ service|lower }}</h1></div></div></div>
+{% endblock %}
+{% block content %}
+<div class="screen">
+<div class="notice n-info" style="margin-bottom:12px;">{{ I['parts_note'] }}</div>
+  {% if offered|length > 1 %}
+  <div class="card"><h3>Service</h3><div class="chips" style="margin-top:10px;">
+    {% for s in offered %}<a class="chip {% if s == service %}chip-navy{% endif %}" href="{{ url_for('customer_book', vid=v['id'], service=s) }}">{{ ICONS[s] }} {{ s }}</a>{% endfor %}
+  </div></div>
+  {% endif %}
+
+  <form method="post" id="bookForm" action="{{ url_for('customer_book', vid=v['id']) }}">
+    <input type="hidden" name="service" value="{{ service }}">
+    <input type="hidden" name="date" id="dateIn">
+    <input type="hidden" name="hour" id="hourIn">
+
+    <div class="card">
+      <h3>What is wrong?</h3>
+      <p class="muted small">Tap a suggestion, type it, or press Speak.</p>
+      <div class="chips">
+        {% for p in problems %}<button type="button" class="chip" onclick="addProblem('{{ p }}')">{{ p }}</button>{% endfor %}
+      </div>
+      <textarea name="problem" id="problem" style="margin-top:12px;" placeholder="Describe what is happening">{{ form.get('problem', '') if form else '' }}</textarea>
+      <div class="mic-row">
+        <select id="voiceLang">
+          <option value="en-IN">English</option><option value="hi-IN">Hindi</option><option value="kn-IN">Kannada</option>
+        </select>
+        <button type="button" class="mic" id="micBtn" onclick="startVoice()">🎤 Speak</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Pick a day and time</h3>
+      {% if open_days %}
+        <p class="muted small">Any day in the next 7 days. Times that have already gone by today are not shown.</p>
+        <div class="day-row" style="margin-top:10px;">
+          {% for d in open_days %}
+          <button type="button" class="day" data-d="{{ d }}" onclick="pickDay(this)">
+            <div class="dw">{{ day_label(d).split(',')[0][:3] }}</div>
+            <div class="dn">{{ d[8:10] }}</div>
+          </button>
+          {% endfor %}
+        </div>
+        <div id="slots" class="slot-grid"></div>
+      {% else %}
+        <p class="muted">{% if v['status'] != 'Free' %}{{ v['name'] }} is not taking new bookings right now.{% else %}{{ v['name'] }} has no open times in the next 7 days.{% endif %}</p>
+      {% endif %}
+    </div>
+
+    <div class="card">
+      <h3>Your address</h3>
+      <label class="field" style="margin-top:10px;">House number, street and area</label>
+      <textarea name="address" id="address" placeholder="House or flat number, street, landmark">{{ form.get('address', '') if form else '' }}</textarea>
+      <p class="hint">Shared with {{ v['name'] }} only after you agree to the price.</p>
+    </div>
+
+    {% if open_days %}<button class="btn btn-cyan" type="submit">Send request</button>{% endif %}
+  </form>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  var OPEN = {{ open_days | tojson }};
+  var pickedDay = null;
+  function addProblem(text) {
+    var box = document.getElementById('problem');
+    box.value = box.value ? box.value + ', ' + text.toLowerCase() : text;
+  }
+  function pickDay(btn) {
+    document.querySelectorAll('.day').forEach(function (b) { b.classList.remove('on'); });
+    btn.classList.add('on');
+    pickedDay = btn.dataset.d;
+    document.getElementById('dateIn').value = pickedDay;
+    document.getElementById('hourIn').value = '';
+    var box = document.getElementById('slots');
+    box.innerHTML = '';
+    (OPEN[pickedDay] || []).forEach(function (h) {
+      var label = (h <= 12 ? h : h - 12) + ':00 ' + (h < 12 ? 'AM' : 'PM');
+      var s = document.createElement('button');
+      s.type = 'button'; s.className = 'slot'; s.textContent = label;
+      s.onclick = function () {
+        document.querySelectorAll('.slot').forEach(function (x) { x.classList.remove('on'); });
+        s.classList.add('on');
+        document.getElementById('hourIn').value = h;
+      };
+      box.appendChild(s);
+    });
+  }
+  if (document.querySelector('.day')) { pickDay(document.querySelector('.day')); }
+
+  document.getElementById('bookForm').addEventListener('submit', function (e) {
+    if (!document.getElementById('dateIn').value || !document.getElementById('hourIn').value) {
+      e.preventDefault(); alert('Choose a day and a start time.');
+    }
+  });
+
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var rec = null;
+  function startVoice() {
+    var btn = document.getElementById('micBtn');
+    if (!SR) { alert('Voice typing works in Google Chrome. Type or tap a suggestion instead.'); return; }
+    if (rec) { rec.stop(); return; }
+    rec = new SR();
+    rec.lang = document.getElementById('voiceLang').value;
+    rec.interimResults = false;
+    rec.onresult = function (e) {
+      var text = e.results[0][0].transcript;
+      var box = document.getElementById('problem');
+      box.value = box.value ? box.value + ' ' + text : text;
+    };
+    rec.onerror = function () { alert('I could not hear that. Please try again or type it.'); };
+    rec.onend = function () { rec = null; btn.classList.remove('on'); btn.textContent = '🎤 Speak'; };
+    btn.classList.add('on'); btn.textContent = '■ Listening…';
+    rec.start();
+  }
+</script>
+{% endblock %}

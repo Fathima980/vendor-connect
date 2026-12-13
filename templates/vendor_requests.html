@@ -1,0 +1,109 @@
+{% extends 'base.html' %}
+{% block title %}Requests{% endblock %}
+{% block header %}<div class="hdr"><div class="hdr-row"><div><h1>{{ R['title'] }}</h1><div class="sub">{{ R['sub'] }}</div></div></div></div>{% endblock %}
+{% block content %}
+<div class="screen">
+
+<div class="section"><h2>{{ R['new'] }}</h2><span class="tag">{{ sections['new']|length }}</span></div>
+{% for r in sections['new'] %}
+<div class="job">
+  <div class="job-top"><div class="avt t2">{{ r['customer_initial'] }}</div><div class="body"><div class="job-name">{{ r['customer_name'] }}</div><div class="job-sub">{{ r['service_local'] }}</div></div><span class="pill p-requested">{{ r['status_label'] }}</span></div>
+  <div class="when">🕘 {{ r['when'] }}</div>
+  <div class="problem"><div class="k">{{ R['problem'] }}</div>{{ r['problem'] }}</div>
+  {% if r['note'] %}<div class="notice n-info">{{ r['note'] }}</div>{% endif %}
+  <button class="btn btn-soft read-btn" type="button" data-text="{{ r['summary'] }}" data-lang="{{ r['speech_lang'] }}" onclick="readAloud(this)">🔊 {{ R['read'] }}</button>
+  <div class="btn-row">
+    <form method="post" action="{{ url_for('vendor_request_action', rid=r['id'], action='accept') }}" style="flex:1;"><button class="btn btn-cyan" type="submit">{{ R['accept'] }}</button></form>
+    <form method="post" action="{{ url_for('vendor_request_action', rid=r['id'], action='decline') }}" style="flex:1;"><button class="btn btn-danger" type="submit">{{ R['decline'] }}</button></form>
+  </div>
+</div>
+{% else %}
+<div class="card empty"><div class="ei">📭</div>{{ R['new_empty'] }}</div>
+{% endfor %}
+
+{% if sections['quote'] %}
+<div class="section"><h2>{{ R['send'] }}</h2><span class="tag">{{ sections['quote']|length }}</span></div>
+{% for r in sections['quote'] %}
+<div class="job">
+  <div class="job-top"><div class="avt t1">{{ r['customer_initial'] }}</div><div class="body"><div class="job-name">{{ r['customer_name'] }}</div><div class="job-sub">{{ r['service_local'] }} · {{ r['when'] }}</div></div><span class="pill p-accepted">{{ r['status_label'] }}</span></div>
+  <div class="problem"><div class="k">{{ R['problem'] }}</div>{{ r['problem'] }}</div>
+  {% if r['status'] == 'rejected_quote' %}<div class="notice n-warn">{{ R['declined_again'] }}</div>{% endif %}
+  <form method="post" action="{{ url_for('vendor_request_action', rid=r['id'], action='quote') }}" style="margin-top:12px;">
+    <label class="field" style="margin-top:0;">{{ R['price_label'] }}</label>
+    <input type="number" name="amount" min="1" inputmode="numeric" placeholder="e.g. 450" required>
+    <label class="field">{{ R['note_label'] }}</label>
+    <input type="text" name="note" placeholder="{{ R['note_ph'] }}">
+    <button class="btn btn-cyan" type="submit">{{ R['send_btn'] }}</button>
+  </form>
+</div>
+{% endfor %}
+{% endif %}
+
+{% if sections['waiting'] %}
+<div class="section"><h2>{{ R['wait_cust'] }}</h2></div>
+{% for r in sections['waiting'] %}
+<div class="job"><div class="job-top"><div class="avt t1">{{ r['customer_initial'] }}</div><div class="body"><div class="job-name">{{ r['customer_name'] }}</div><div class="job-sub">{{ r['service_local'] }} · {{ r['when'] }}</div></div><span class="pill p-quoted">₹{{ r['quote_amount'] }}</span></div></div>
+{% endfor %}
+{% endif %}
+
+<div class="section"><h2>{{ R['confirmed'] }}</h2></div>
+{% for r in sections['jobs'] %}
+<div class="job">
+  <div class="job-top"><div class="avt t3">{{ r['customer_initial'] }}</div><div class="body"><div class="job-name">{{ r['customer_name'] }}</div><div class="job-sub">{{ r['service_local'] }}</div></div><span class="pill p-{{ r['status'] }}">{{ r['status_label'] }}</span></div>
+  <div class="when">🕘 {{ r['when'] }}</div>
+  <div class="problem"><div class="k">{{ R['problem'] }}</div>{{ r['problem'] }}</div>
+  <div class="notice n-ok">{{ R['agreed'] }} ₹{{ r['quote_amount'] }}{% if r['quote_note'] %} · {{ r['quote_note'] }}{% endif %}</div>
+  <div class="kv"><div>{{ R['customer'] }}</div><div>{{ r['customer_name'] }}</div><div>{{ R['phone'] }}</div><div>{{ r['customer_phone'] }}</div><div>{{ R['address'] }}</div><div>{{ r['address'] }}</div></div>
+  {% if r['status'] == 'confirmed' %}
+    <form method="post" action="{{ url_for('vendor_request_action', rid=r['id'], action='start') }}"><button class="btn btn-navy" type="submit">{{ R['start'] }}</button></form>
+  {% else %}
+    <form method="post" action="{{ url_for('vendor_request_action', rid=r['id'], action='finish') }}"><button class="btn btn-ok" type="submit">{{ R['finish'] }}</button></form>
+  {% endif %}
+</div>
+{% else %}
+<div class="card empty"><div class="ei">🧰</div>{{ R['jobs_empty'] }}</div>
+{% endfor %}
+
+{% if sections['declined'] %}
+<div class="section"><h2>{{ R['declined'] }}</h2></div>
+{% for r in sections['declined'] %}
+<div class="job">
+  <div class="job-top"><div class="avt t1">{{ r['customer_initial'] }}</div><div class="body"><div class="job-name">{{ r['customer_name'] }}</div><div class="job-sub">{{ r['service_local'] }} · {{ r['when'] }}</div></div><span class="pill p-declined">{{ r['status_label'] }}</span></div>
+  <div class="btn-row">
+    <form method="post" action="{{ url_for('vendor_request_action', rid=r['id'], action='reopen') }}" style="flex:1;"><button class="btn btn-soft" type="submit">{{ R['reopen'] }}</button></form>
+  </div>
+  <details style="margin-top:10px;">
+    <summary style="font-weight:800;color:var(--blue);cursor:pointer;">{{ R['suggest'] }}</summary>
+    <form method="post" action="{{ url_for('vendor_request_action', rid=r['id'], action='suggest') }}" style="margin-top:8px;">
+      <label class="field" style="margin-top:6px;">{{ R['new_day'] }}</label>
+      <select name="new_date">{% for d in days %}<option value="{{ d }}">{{ day_label(d) }}</option>{% endfor %}</select>
+      <label class="field">{{ R['new_time'] }}</label>
+      <select name="new_hour">{% for h in hours %}<option value="{{ h }}">{{ hour_label(h) }}</option>{% endfor %}</select>
+      <button class="btn btn-navy" type="submit">{{ R['suggest_btn'] }}</button>
+    </form>
+  </details>
+</div>
+{% endfor %}
+{% endif %}
+
+{% if sections['history'] %}
+<div class="section"><h2>{{ R['history'] }}</h2></div>
+<div class="list">
+  {% for r in sections['history'] %}
+  <div class="row-item">
+    <div class="avt t1" style="width:44px;height:44px;">{{ r['customer_initial'] }}</div>
+    <div class="body"><div class="name">{{ r['customer_name'] }}</div><div class="meta">{{ r['service_local'] }} · {{ r['when'] }}</div></div>
+    <div class="end">{% if r['status'] == 'completed' %}<div style="font-weight:800;">₹{{ r['quote_amount'] }}</div>{% endif %}<span class="pill p-{{ r['status'] }}">{{ r['status_label'] }}</span></div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  function readAloud(btn) {
+    speakText(btn.dataset.text, btn.dataset.lang);
+  }
+</script>
+{% endblock %}

@@ -1,0 +1,98 @@
+{% extends 'base.html' %}
+{% block title %}Booking{% endblock %}
+{% block header %}
+<div class="hdr"><div class="hdr-row"><a class="back" href="{{ url_for('customer_requests') }}">‹</a><div style="flex:1;"><h1>{{ r['vendor_name'] }}</h1><div class="sub">{{ r['service'] }}</div></div><span class="pill p-{{ r['status'] }}">{{ STATUS_TEXT[r['status']] }}</span></div></div>
+{% endblock %}
+{% block content %}
+<div class="screen">
+  <div class="notice n-info" style="margin-bottom:12px;">{{ I['parts_note'] }}</div>
+  {% if sent %}
+  <div class="card" style="text-align:center;border:1.5px solid var(--cyan);">
+    <div style="font-size:40px;">✅</div>
+    <h3 style="margin-top:6px;">Request sent</h3>
+    <p class="muted" style="margin-top:6px;">{{ r['vendor_name'] }} has been notified. Track the next step below.</p>
+  </div>
+  {% endif %}
+
+  <div class="card">
+    <div class="timeline">
+      {% for key, label in steps %}
+        {% set idx = loop.index0 %}
+        <div class="tl-step {% if idx < current %}done{% elif idx == current %}now{% endif %}"><div class="tl-dot"></div><div class="tl-label">{{ label }}</div></div>
+      {% endfor %}
+    </div>
+  </div>
+
+  {% if r['status'] == 'requested' %}<div class="notice n-warn">Waiting for {{ r['vendor_name'] }} to respond.</div>
+  {% elif r['status'] == 'accepted' %}<div class="notice n-info">Accepted. {{ r['vendor_name'] }} is preparing your quote.</div>
+  {% elif r['status'] == 'rejected_quote' %}<div class="notice n-warn">You declined the last quote. {{ r['vendor_name'] }} can send a new one.</div>
+  {% elif r['status'] == 'declined' %}<div class="notice n-warn">{{ r['vendor_name'] }} is not available at this time.</div>
+  {% elif r['status'] == 'in_progress' %}<div class="notice n-info">Work is in progress.</div>
+  {% elif r['status'] == 'completed' %}<div class="notice n-ok">Job complete. Thank you.</div>
+  {% elif r['status'] == 'cancelled' %}<div class="notice n-warn">You cancelled this request. {{ r['vendor_name'] }} has been told and will not come.</div>
+  {% endif %}
+  {% if r['note'] %}<div class="notice n-info">{{ r['note'] }}</div>{% endif %}
+
+  {% if r['status'] == 'quoted' %}
+  <div class="hero" style="margin-top:14px;">
+    <div class="k">Quote from {{ r['vendor_name'] }}</div>
+    <div class="big">₹{{ r['quote_amount'] }}</div>
+    {% if r['quote_note'] %}<div class="s">{{ r['quote_note'] }}</div>{% endif %}
+  </div>
+  <p class="muted small" style="margin:0 4px 6px;">Once you confirm, {{ r['vendor_name'] }} receives your address and you receive their number.</p>
+  <div class="btn-row">
+    <form method="post" action="{{ url_for('customer_request_action', rid=r['id'], action='reject') }}" style="flex:1;"><button class="btn btn-outline" type="submit">Decline</button></form>
+    <form method="post" action="{{ url_for('customer_request_action', rid=r['id'], action='confirm') }}" style="flex:1;"><button class="btn btn-cyan" type="submit">Confirm ₹{{ r['quote_amount'] }}</button></form>
+  </div>
+  {% endif %}
+
+  <div class="section"><h2>Booking details</h2></div>
+  <div class="card">
+    <div class="kv">
+      <div>When</div><div>{{ when_label(r['slot_date'], r['hour']) }}</div>
+      {% if r['quote_amount'] %}<div>Price</div><div>₹{{ r['quote_amount'] }}</div>{% endif %}
+      <div>Problem</div><div style="font-weight:600;">{{ r['problem'] }}</div>
+      <div>Address</div><div style="font-weight:600;">{{ r['address'] }}</div>
+    </div>
+  </div>
+
+  {% if show_contact %}
+  <div class="section"><h2>Your vendor</h2></div>
+  <div class="card" style="border:1.5px solid var(--cyan);">
+    <div class="job-name">{{ r['vendor_name'] }}</div>
+    <div class="muted" style="margin-top:6px;">Call to confirm arrival or any change</div>
+    <div style="font-size:24px;font-weight:800;margin-top:8px;">{{ r['vendor_phone'] }}</div>
+  </div>
+  {% endif %}
+
+  {% if r['status'] == 'completed' and not rated %}
+  <div class="section"><h2>Rate this job</h2></div>
+  <div class="card">
+    <p class="muted" style="text-align:center;">Tap a star to rate {{ r['vendor_name'] }}</p>
+    <form method="post" action="{{ url_for('customer_request_action', rid=r['id'], action='rate') }}">
+      <div class="star-row">
+        {% for i in [1,2,3,4,5] %}<button class="star-btn" type="submit" name="stars" value="{{ i }}" aria-label="{{ i }} stars">★</button>{% endfor %}
+      </div>
+      <input type="text" name="comment" placeholder="Comment (optional)" style="margin-top:10px;">
+    </form>
+  </div>
+  {% elif rated %}
+  <div class="card"><h3>Your rating</h3><div class="rating" style="font-size:20px;">{% for i in range(rated['stars']) %}★{% endfor %}</div><div class="muted" style="margin-top:6px;">{{ rated['comment'] }}</div></div>
+  {% endif %}
+
+  {% if r['status'] in ['declined', 'cancelled'] %}
+    <a class="btn btn-cyan" href="{{ url_for('customer_vendor', vid=r['vid']) }}">Choose another time</a>
+  {% endif %}
+  {% if can_cancel %}
+    <form method="post" action="{{ url_for('customer_request_action', rid=r['id'], action='cancel') }}" onsubmit="return confirm('Cancel this request?');"><button class="btn btn-danger" type="submit">Cancel request</button></form>
+  {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  setTimeout(function () {
+    var typed = Array.prototype.some.call(document.querySelectorAll('input,textarea'), function (e) { return e.type !== 'hidden' && e.value; });
+    if (!typed) { location.reload(); }
+  }, 10000);
+</script>
+{% endblock %}

@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% block title %}{{ service }}{% endblock %}
+{% block header %}
+<div class="hdr"><div class="hdr-row"><a class="back" href="{{ url_for('customer_home') }}">‹</a><div style="flex:1;"><h1>{{ ICONS[service] }} {{ service }}</h1><div class="sub">Vendors in Mysuru, nearest first</div></div></div></div>
+{% endblock %}
+{% block content %}
+<div class="screen">
+  {% if vendors %}
+  <div class="list">
+    {% for v in vendors %}
+    <a class="row-item" href="{{ url_for('customer_vendor', vid=v['id']) }}">
+      <div class="avt t{{ v['tone'] }}">{{ v['initial'] }}</div>
+      <div class="body">
+        <div class="name">{{ v['name'] }}</div>
+        <div class="meta">📍 {{ v['area'] }}{% if v['area'] == customer['area'] %} · near you{% endif %}</div>
+        <div class="meta">Speaks {{ v['languages']|join(', ') }}</div>
+      </div>
+      <div class="end">{% if v['n'] %}<div class="rating">★ {{ v['avg'] }}</div><div class="meta">{{ v['n'] }} review{{ '' if v['n'] == 1 else 's' }}</div>{% else %}<div class="meta">No reviews yet</div>{% endif %}</div>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="card empty"><div class="ei">🔎</div>No {{ service|lower }} has joined yet.</div>
+  {% endif %}
+</div>
+{% endblock %}

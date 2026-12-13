@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% block title %}{{ d['title'] }}{% endblock %}
+{% block header %}
+<div class="hdr"><div class="hdr-row"><a class="back" href="{{ url_for('vendor_home') }}">‹</a><div style="flex:1;"><h1>{{ d['title'] }}</h1><div class="sub">Your business assistant</div></div></div></div>
+{% endblock %}
+{% block content %}
+<div class="screen">
+  <div class="insight {{ d['tone'] }}" style="margin-bottom:14px;">
+    <div class="ins-ic">{{ d['icon'] }}</div>
+    <div><div class="ins-text" style="font-size:15px;">{{ d['text'] }}</div></div>
+  </div>
+  {% if d['bars'] %}
+  <div class="card" style="padding:18px 14px;">
+    <div style="display:flex;align-items:flex-end;gap:6px;height:190px;">
+      {% for label, val in d['bars'] %}
+      <div style="flex:1;text-align:center;min-width:0;">
+        <div style="font-size:11px;font-weight:800;color:var(--navy);margin-bottom:4px;">{{ val }}</div>
+        <div style="height:{{ (val / d['top'] * 140) if d['top'] else 0 }}px;min-height:6px;border-radius:8px 8px 4px 4px;background:linear-gradient(180deg,#22E1FF,#0A7BFF);"></div>
+        <div style="font-size:10px;color:var(--muted);margin-top:6px;">{{ label }}</div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+  <div class="insight t-violet"><div class="ins-ic">💡</div><div><div class="ins-title">{{ d['tip_label'] }}</div><div class="ins-text">{{ d['tip'] }}</div></div></div>
+</div>
+{% endblock %}

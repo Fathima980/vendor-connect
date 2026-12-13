@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+{% block title %}{{ T['customer_title'] }}{% endblock %}
+{% block header %}
+<div class="hdr">
+  {% include '_lang_bar.html' %}
+  <div class="hdr-row"><a class="back" href="{{ url_for('index') }}">‹</a><div style="flex:1;"><h1>{{ T['customer_title'] }}</h1><div class="sub" id="stepTxt">{{ T['step'] }} 1 {{ T['of'] }} 2</div></div></div>
+  <div class="steps"><div id="stepBar" style="width:50%;"></div></div>
+</div>
+{% endblock %}
+{% block content %}
+<div class="screen">
+<form method="post" id="signup" novalidate>
+  <input type="hidden" name="lat" id="lat"><input type="hidden" name="lng" id="lng">
+
+  <div class="step" data-step="1">
+    <div class="card">
+      <label class="field" for="name" style="margin-top:4px;">{{ T['name'] }}</label>
+      <input type="text" id="name" name="name" placeholder="e.g. Anita Rao" required>
+      <label class="field" for="phone">{{ T['phone'] }}</label>
+      <input type="tel" id="phone" name="phone" inputmode="tel" placeholder="10-digit number" required>
+      <label class="field" for="email">{{ T['email'] }}</label>
+      <input type="email" id="email" name="email" placeholder="you@example.com" required>
+    </div>
+    <button class="btn btn-cyan" type="button" onclick="go(2)">{{ T['continue'] }}</button>
+  </div>
+
+  <div class="step hidden" data-step="2">
+    <div class="card" style="text-align:center;">
+      <div style="font-size:40px;">📍</div>
+      <h3 style="margin-top:6px;">{{ T['show_help'] }}</h3>
+      <p class="muted" style="margin-top:6px;">{{ T['loc_text_customer'] }}</p>
+      <button class="btn btn-navy" type="button" onclick="useLocation()" id="locBtn">{{ T['allow_loc'] }}</button>
+      <p class="hint" id="locMsg"></p>
+    </div>
+    <div class="btn-row"><button class="btn btn-outline" type="button" onclick="go(1)">{{ T['back'] }}</button><button class="btn btn-cyan" type="submit">{{ T['finish'] }}</button></div>
+  </div>
+</form>
+<p class="muted" style="text-align:center;margin-top:16px;">{{ T['already'] }} <a href="{{ url_for('customer_login') }}" style="color:var(--blue);font-weight:800;">{{ T['login'] }}</a></p>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  function show(n) {
+    document.querySelectorAll('.step').forEach(function (s) { s.classList.toggle('hidden', Number(s.dataset.step) !== n); });
+    document.getElementById('stepTxt').textContent = '{{ T['step'] }} ' + n + ' {{ T['of'] }} 2';
+    document.getElementById('stepBar').style.width = (n / 2 * 100) + '%';
+  }
+  function go(n) {
+    if (n === 2) {
+      var ok = document.getElementById('name').value.trim() && document.getElementById('phone').value.replace(/\D/g, '').length >= 10 && document.getElementById('email').value.indexOf('@') > 0;
+      if (!ok) { alert('Please enter your name, a 10-digit number and a valid email.'); return; }
+    }
+    show(n);
+  }
+  function useLocation() {
+    if (!navigator.geolocation) { document.getElementById('locMsg').textContent = 'Your browser cannot share location.'; return; }
+    navigator.geolocation.getCurrentPosition(function (p) {
+      document.getElementById('lat').value = p.coords.latitude;
+      document.getElementById('lng').value = p.coords.longitude;
+      var acc = Math.round(p.coords.accuracy);
+      document.getElementById('locMsg').textContent = '{{ T['loc_ok'] }}' + (acc > 300 ? ' (approximate, about ' + acc + ' m. Laptops are less accurate than phones.)' : '');
+      document.getElementById('locBtn').textContent = '✓ {{ T['loc_ok'] }}';
+    }, function () {
+      document.getElementById('locMsg').textContent = 'Location was not shared. Please allow it to continue.';
+    }, { timeout: 10000, enableHighAccuracy: true });
+  }
+  document.getElementById('signup').addEventListener('submit', function (e) {
+    if (!document.getElementById('lat').value) { e.preventDefault(); alert('Please share your location to see help near you.'); }
+  });
+</script>
+{% endblock %}

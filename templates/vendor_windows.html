@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% block title %}My windows{% endblock %}
+{% block header %}<div class="hdr"><div class="hdr-row"><div><h1>{{ R['wh_title'] }}</h1><div class="sub">{{ R['wh_sub'] }}</div></div></div></div>{% endblock %}
+{% block content %}
+<div class="screen">
+<form method="post" id="wForm">
+  {% for day in grid %}
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <h3>{{ day['label'] }}</h3>
+      <button type="button" class="btn btn-soft btn-sm" onclick="toggleDay(this)">{{ R['wh_toggle'] }}</button>
+    </div>
+    <div class="pick">
+      {% for h in day['hours'] %}
+      <label>
+        <input type="checkbox" name="open" value="{{ h['key'] }}" {% if h['open'] and not h['past'] %}checked{% endif %} {% if h['past'] %}disabled{% endif %}>
+        <span style="{% if h['past'] %}opacity:.45;text-decoration:line-through;{% endif %}">{{ h['label'] }}{% if h['booked'] %}{{ R['wh_booked'] }}{% endif %}</span>
+      </label>
+      {% endfor %}
+    </div>
+  </div>
+  {% endfor %}
+  <button class="btn btn-cyan" type="submit">{{ R['wh_save'] }}</button>
+</form>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  function toggleDay(btn) {
+    var boxes = btn.closest('.card').querySelectorAll('input[type=checkbox]:not(:disabled)');
+    var anyOn = Array.prototype.some.call(boxes, function (b) { return b.checked; });
+    boxes.forEach(function (b) { b.checked = !anyOn; });
+  }
+</script>
+{% endblock %}

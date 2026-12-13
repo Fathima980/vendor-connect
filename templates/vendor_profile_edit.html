@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+{% block title %}Edit profile{% endblock %}
+{% block header %}
+<div class="hdr"><div class="hdr-row"><a class="back" href="{{ url_for('vendor_home') }}">‹</a><div style="flex:1;"><h1>{{ U['edit'] }}</h1><div class="sub">Change how customers see you</div></div></div></div>
+{% endblock %}
+{% block content %}
+<div class="screen">
+<form method="post" enctype="multipart/form-data" class="card">
+  <label class="field" style="margin-top:4px;">Name</label>
+  <input type="text" name="name" value="{{ vendor['name'] }}" required>
+  <label class="field">Your services</label>
+  <div class="pick">
+    {% for s in SERVICES %}<label><input type="checkbox" name="services" value="{{ s }}" {% if s in selected %}checked{% endif %}><span>{{ ICONS[s] }} {{ s }}</span></label>{% endfor %}
+  </div>
+  <label class="field">Languages you speak</label>
+  <div class="pick">
+    {% for l in LANGUAGES %}<label><input type="checkbox" name="languages" value="{{ l }}" {% if l in vendor['languages'].split(',') %}checked{% endif %}><span>{{ l }}</span></label>{% endfor %}
+  </div>
+  
+  <label class="field">Profile photo</label>
+  <div class="btn-row">
+    <label class="btn btn-soft" style="cursor:pointer;">📷 Take a photo<input type="file" name="photo_camera" accept="image/*" capture="environment" style="display:none;" onchange="picked(this)"></label>
+    <label class="btn btn-soft" style="cursor:pointer;">🖼 Choose from gallery<input type="file" name="photo_gallery" accept="image/*" style="display:none;" onchange="picked(this)"></label>
+  </div>
+  <div id="picked" class="muted small"></div>
+  <button class="btn btn-cyan" type="submit">Save profile</button>
+</form>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  function picked(el) {
+    if (el.files && el.files.length) { document.getElementById('picked').textContent = 'Selected: ' + el.files[0].name; }
+  }
+</script>
+{% endblock %}

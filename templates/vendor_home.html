@@ -1,0 +1,108 @@
+{% extends 'base.html' %}
+{% block title %}Home{% endblock %}
+{% block header %}
+<div class="hdr">
+  {% include '_ui_bar.html' %}
+  <div class="hdr-row">
+    <div style="display:flex;gap:12px;align-items:center;">
+      {% if vendor['photo'] %}<img src="/static/uploads/{{ vendor['photo'] }}" alt="" style="width:48px;height:48px;border-radius:15px;object-fit:cover;">{% else %}<div class="avt t0" style="width:48px;height:48px;font-size:19px;">{{ vendor['name'][0] }}</div>{% endif %}
+      <div><h1>Hi, {{ vendor['name'].split()[0] }}</h1><div class="sub">{{ vendor['area'] }}, Mysuru</div></div>
+    </div>
+    <a class="logout-txt" href="{{ url_for('vendor_logout') }}">{{ U['logout'] }}</a>
+  </div>
+</div>
+{% endblock %}
+{% block content %}
+<div class="screen">
+  <div class="section" style="margin-top:4px;"><h2>{{ U['status'] }}</h2></div>
+  <form method="post" action="{{ url_for('vendor_status') }}" class="status-switch">
+    {% for s in statuses %}
+      <button type="submit" name="status" value="{{ s }}" class="st-{{ s|lower }} {% if s == vendor['status'] %}on{% endif %}">{{ U['st'][s] }}</button>
+    {% endfor %}
+  </form>
+  <div class="card" style="margin-top:-4px;padding:14px 16px;font-size:13.5px;line-height:1.7;">
+    <div>{{ U['free_txt'] }}</div><div>{{ U['busy_txt'] }}</div><div>{{ U['later_txt'] }}</div>
+  </div>
+
+  {% if stats['needs_action'] %}
+  <a href="{{ url_for('vendor_requests') }}" class="card" style="display:flex;align-items:center;gap:14px;text-decoration:none;color:inherit;border:1.5px solid var(--cyan);">
+    <div style="width:52px;height:52px;border-radius:16px;background:var(--navy);color:var(--cyan);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:22px;">{{ stats['needs_action'] }}</div>
+    <div style="flex:1;"><div style="font-weight:800;">Job request{{ 's' if stats['needs_action'] != 1 }} waiting for you</div><div class="muted small">Tap to accept or decline</div></div>
+    <div style="font-size:22px;color:var(--blue);">›</div>
+  </a>
+  {% endif %}
+
+  <div style="margin-top:14px;background:#0B1230;border-radius:18px;padding:16px;color:#fff;text-align:center;">
+    <div style="font-weight:800;margin-bottom:6px;">{{ U['alerts'] }}</div>
+    <div id="alertText" data-on="{{ U['alerts_desc_on'] }}" data-off="{{ U['alerts_desc'] }}" style="font-size:13px;color:#B9C7E8;margin-bottom:12px;">{{ U['alerts_desc'] }}</div>
+    <div id="alertSwitch" onclick="toggleAlerts()" role="switch" aria-checked="false" style="display:flex;width:180px;height:48px;margin:0 auto;border-radius:999px;background:#1E293B;overflow:hidden;cursor:pointer;font-weight:800;font-size:15px;border:2px solid #334155;">
+      <div id="swOff" style="flex:1;display:flex;align-items:center;justify-content:center;background:#D92D20;color:#fff;">OFF</div>
+      <div id="swOn" style="flex:1;display:flex;align-items:center;justify-content:center;color:#94A3B8;">ON</div>
+    </div>
+  </div>
+
+  <a class="btn btn-soft" href="{{ url_for('vendor_profile') }}" style="margin-top:12px;">✏️ {{ U['edit'] }}</a>
+
+  <div class="section"><h2>{{ U['earnings'] }}</h2></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+    <div class="insight t-green" style="display:block;"><div style="font-size:24px;font-weight:800;">₹{{ '{:,}'.format(biz['earned_today']) }}</div><div style="font-size:13px;">{{ U['earned_today'] }}</div></div>
+    <div class="insight t-violet" style="display:block;"><div style="font-size:24px;font-weight:800;">₹{{ '{:,}'.format(stats['month_money']) }}</div><div style="font-size:13px;">{{ U['earned_month'] }}</div></div>
+  </div>
+
+  <div class="section"><h2>{{ U['last7'] }}</h2></div>
+  <div class="insight t-blue" style="display:block;padding:16px;">
+    <div style="display:flex;align-items:flex-end;gap:8px;height:150px;">
+      {% for w in stats['week'] %}
+      <div style="flex:1;text-align:center;">
+        <div style="height:{{ w['pct'] }}%;min-height:6px;border-radius:8px 8px 4px 4px;background:{% if w['count'] %}linear-gradient(180deg,#FFFFFF,#A5F3FC){% else %}rgba(255,255,255,.25){% endif %};"></div>
+        <div style="font-size:11px;margin-top:6px;font-weight:800;">{{ U['wd'].get(w['label'], w['label']) }}</div>
+      </div>
+      {% endfor %}
+    </div>
+    <div style="font-size:12px;margin-top:10px;opacity:.95;">{{ U['last7_note'] }}</div>
+  </div>
+
+  <div class="section"><h2>{{ U['how'] }}</h2></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+    <div class="insight t-pink" style="display:block;"><div style="font-size:24px;font-weight:800;">{{ stats['completed'] }}</div><div style="font-size:13px;">{{ U['jobs_total'] }}</div></div>
+    <div class="insight t-amber" style="display:block;"><div style="font-size:24px;font-weight:800;">{{ biz['jobs_month'] }}</div><div style="font-size:13px;">{{ U['jobs_month'] }}</div></div>
+  </div>
+  <div class="section" style="margin-top:14px;"><h2>{{ U['rating_head'] }}</h2></div>
+  <div class="insight t-blue" style="display:block;">
+    <div style="font-size:26px;font-weight:800;">{% if biz['avg'] %}{{ biz['avg'] }} ★{% else %}—{% endif %}</div>
+    <div style="font-size:13px;">{% if biz['n'] %}{{ biz['n'] }} {{ U['reviews_word'] }}{% else %}{{ U['rating_none'] }}{% endif %}</div>
+  </div>
+
+  <div class="section"><h2>{{ U['comments'] }}</h2></div>
+  {% for rv in reviews %}
+  <div class="card" style="margin-bottom:10px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;"><b>{{ rv['who'] }}</b><span class="rating">{% for i in range(rv['stars']) %}★{% endfor %}</span></div>
+    {% if rv['comment'] %}<div class="muted" style="margin-top:6px;">{{ rv['comment'] }}</div>{% endif %}
+  </div>
+  {% else %}
+  <div class="card empty">Customer comments appear here after your first finished job.</div>
+  {% endfor %}
+
+  <div class="section"><h2>{{ U['assistant'] }}</h2></div>
+  <div class="chat">
+    <div class="bubble">{{ I['hi_bubble'].replace('{name}', vendor['name'].split()[0]) }}</div>
+    {% for c in cards %}
+    {% if c['type'] == 'weekly' %}
+    <div class="insight {{ c['tone'] }}" style="display:block;">
+      <div style="display:flex;gap:12px;align-items:center;margin-bottom:12px;"><div class="ins-ic">{{ c['icon'] }}</div><div class="ins-title">{{ c['title'] }}</div></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        {% for st in c['stats'] %}<div style="background:rgba(255,255,255,.18);border-radius:14px;padding:12px;"><div style="font-size:20px;font-weight:800;">{{ st['value'] }}</div><div style="font-size:12px;opacity:.95;">{{ st['label'] }}</div></div>{% endfor %}
+      </div>
+    </div>
+    {% else %}
+    <a href="{{ url_for('vendor_insight', key=c['key']) }}" style="text-decoration:none;color:#fff;display:block;">
+      <div class="insight {{ c['tone'] }}">
+        <div class="ins-ic">{{ c['icon'] }}</div>
+        <div style="flex:1;"><div class="ins-title">{{ c['title'] }}</div><div class="ins-text">{{ c['text'] }}</div><div style="font-size:12px;margin-top:6px;font-weight:800;opacity:.9;">{{ I['tap'] }}</div></div>
+      </div>
+    </a>
+    {% endif %}
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
