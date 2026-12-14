@@ -912,6 +912,7 @@ def vendor_signup():
             try:
                 cur = conn.execute('INSERT INTO vendors (name, phone, area, languages, voice_lang, status) VALUES (?, ?, ?, ?, ?, ?)',
                                    (name, phone, area, ','.join(langs), voice, 'Free'))
+                conn.commit()
                 save_place(conn, 'vendors', cur.lastrowid, f, area)
                 photo = save_photo(cur.lastrowid, request.files.get('photo_camera') or request.files.get('photo_gallery'))
                 if photo:
@@ -1152,6 +1153,7 @@ def customer_signup():
             conn = db()
             try:
                 cur = conn.execute('INSERT INTO customers (name, phone, email, area) VALUES (?, ?, ?, ?)', (name, phone, email, area))
+                conn.commit()
                 save_place(conn, 'customers', cur.lastrowid, f, area)
                 conn.commit()
                 session['customer_id'] = cur.lastrowid
