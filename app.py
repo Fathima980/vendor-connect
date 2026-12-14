@@ -108,8 +108,10 @@ STATUS_TEXT = {
 # ---------- DATABASE ----------
 
 def db():
-    conn = sqlite3.connect(DB)
+    conn = sqlite3.connect(DB, timeout=30)
     conn.row_factory = sqlite3.Row
+    conn.execute('PRAGMA busy_timeout = 30000')
+    conn.execute('PRAGMA journal_mode = WAL')
     return conn
 
 
@@ -150,7 +152,7 @@ def init_db():
 
 def migrate(conn):
     wanted = {'vendors': [('photo', 'TEXT'), ('place', 'TEXT'), ('lat', 'REAL'), ('lng', 'REAL')],
-              'customers': [('place', 'TEXT'), ('lat', 'REAL'), ('lng', 'REAL')]}
+              'customers': [('place', 'TEXT'), ('lat', 'REAL'), ('lng', 'REAL'), ('address_note', 'TEXT')]}
     for table, cols in wanted.items():
         have = [r[1] for r in conn.execute('PRAGMA table_info(%s)' % table).fetchall()]
         for name, kind in cols:
@@ -418,12 +420,18 @@ def pick_lang():
 def place_name(lat, lng, fallback):
     """Neighbourhood name for a point (OpenStreetMap). Falls back to the nearest Mysuru area."""
     try:
-        url = 'https://nominatim.openstreetmap.org/reverse?format=json&zoom=16&lat=%s&lon=%s' % (lat, lng)
+        url = 'https://nominatim.openstreetmap.org/reverse?format=json&zoom=18&lat=%s&lon=%s' % (lat, lng)
         req = urllib.request.Request(url, headers={'User-Agent': 'VendorConnect-student-project/1.0'})
         with urllib.request.urlopen(req, timeout=4) as resp:
             address = json.loads(resp.read().decode()).get('address', {})
         for key in ('neighbourhood', 'suburb', 'quarter', 'residential', 'hamlet', 'village', 'locality'):
             if address.get(key):
+                road = address.get('road')
+                house = address.get('house_number')
+                if road and house:
+                    return '%s %s, %s, Mysuru' % (house, road, address[key])
+                if road:
+                    return '%s, %s, Mysuru' % (road, address[key])
                 return '%s, Mysuru' % address[key]
     except Exception:
         pass
@@ -1577,6 +1585,18 @@ def vendor_profile():
     selected = vendor_services(conn, v['id'])
     conn.close()
     return render_template('vendor_profile_edit.html', vendor=v, selected=selected)
+
+
+@app.route('/customer/address-note', methods=['POST'])
+def customer_address_note():
+    conn = db()
+    c = current_customer(conn)
+    if c:
+        note = (request.form.get('note') or '').strip()[:200]
+        conn.execute('UPDATE customers SET address_note = ? WHERE id = ?', (note, c['id']))
+        conn.commit()
+    conn.close()
+    return redirect(url_for('customer_home'))
 
 
 @app.route('/customer/update-location', methods=['POST'])
