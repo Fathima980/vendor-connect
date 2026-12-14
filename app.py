@@ -1152,7 +1152,7 @@ def customer_signup():
         else:
             conn = db()
             try:
-                cur = conn.execute('INSERT INTO customers (name, phone, email, area) VALUES (?, ?, ?, ?)', (name, phone, email, area))
+                cur = insert_retry(conn, 'INSERT INTO customers (name, phone, email, area) VALUES (?, ?, ?, ?)', (name, phone, email, area))
                 conn.commit()
                 save_place(conn, 'customers', cur.lastrowid, f, area)
                 conn.commit()
@@ -1479,18 +1479,29 @@ def send_push(conn, vendor_id, title, body):
 def claim_due_rings():
     """Rings that are due now. 1st ring: at request time. 2nd: 2 minutes later. 3rd: 5 minutes after the 2nd. Then stop."""
     now = time.time()
+    to_push = []
     conn = db()
-    rows = conn.execute(
-        "SELECT r.id, r.vendor_id, r.service, COALESCE(a.count, 0) AS cnt, COALESCE(a.last_at, 0) AS last "
-        "FROM requests r LEFT JOIN alerts a ON a.request_id = r.id WHERE r.status = 'requested'").fetchall()
-    for r in rows:
-        due = r['cnt'] == 0 or (r['cnt'] == 1 and now - r['last'] >= 120) or (r['cnt'] == 2 and now - r['last'] >= 300)
-        if due:
-            conn.execute('INSERT INTO alerts (request_id, count, last_at) VALUES (?, 1, ?) '
-                         'ON CONFLICT(request_id) DO UPDATE SET count = count + 1, last_at = ?', (r['id'], now, now))
-            send_push(conn, r['vendor_id'], 'New job request', '%s needs help. Open Vendor Connect to respond.' % r['service'])
-    conn.commit()
-    conn.close()
+    try:
+        rows = conn.execute(
+            "SELECT r.id, r.vendor_id, r.service, COALESCE(a.count, 0) AS cnt, COALESCE(a.last_at, 0) AS last "
+            "FROM requests r LEFT JOIN alerts a ON a.request_id = r.id WHERE r.status = 'requested'").fetchall()
+        for r in rows:
+            due = r['cnt'] == 0 or (r['cnt'] == 1 and now - r['last'] >= 120) or (r['cnt'] == 2 and now - r['last'] >= 300)
+            if due:
+                conn.execute('INSERT INTO alerts (request_id, count, last_at) VALUES (?, 1, ?) '
+                             'ON CONFLICT(request_id) DO UPDATE SET count = count + 1, last_at = ?', (r['id'], now, now))
+                to_push.append((r['vendor_id'], r['service']))
+        conn.commit()
+    finally:
+        conn.close()
+    # notifications are sent after the database is released, so they never block sign-ups
+    for vendor_id, service in to_push:
+        conn2 = db()
+        try:
+            send_push(conn2, vendor_id, 'New job request', '%s needs help. Open Vendor Connect to respond.' % service)
+            conn2.commit()
+        finally:
+            conn2.close()
 
 
 def alert_loop():
@@ -1598,6 +1609,17 @@ def customer_address_note():
         conn.commit()
     conn.close()
     return redirect(url_for('customer_home'))
+
+
+def insert_retry(conn, sql, params):
+    """Retries an insert for a few seconds if the database is briefly busy."""
+    for attempt in range(10):
+        try:
+            return conn.execute(sql, params)
+        except sqlite3.OperationalError as e:
+            if 'locked' not in str(e).lower() or attempt == 9:
+                raise
+            time.sleep(1.5)
 
 
 @app.route('/customer/update-location', methods=['POST'])
