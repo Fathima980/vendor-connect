@@ -1659,7 +1659,8 @@ def customer_profile():
 
 init_db()
 ensure_vapid()
-threading.Thread(target=alert_loop, daemon=True).start()
+if os.environ.get('RENDER') is None or os.environ.get('ENABLE_ALERTS') == '1':
+    threading.Thread(target=alert_loop, daemon=True).start()
 
 if __name__ == '__main__':
     port = int(os.environ.get('PORT', 5000))
